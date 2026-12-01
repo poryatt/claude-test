@@ -24,7 +24,8 @@ function save_tasks(array $tasks): void
 function add_task(string $title): bool
 {
     $title = trim($title);
-    if ($title === '' || mb_strlen($title) > 200) {
+    // strlen counts bytes (no mbstring needed); 800 bytes covers 200 chars of any script
+    if ($title === '' || strlen($title) > 800) {
         return false;
     }
     $tasks = load_tasks();
