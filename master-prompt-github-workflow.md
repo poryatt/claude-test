@@ -1,6 +1,5 @@
 # Master Prompt: Resilient Coding Workflow with a GitHub Auto-Sync Watcher
 
-TODO(skeleton): sections are added chunk by chunk
 
 > **How to use:** give this whole file to an AI assistant that has a Linux sandbox (a bash tool and internet access to github.com). It teaches the assistant a workflow where everything it writes is saved to a GitHub repo automatically, so nothing is lost if the user's usage limit runs out in the middle of a task.
 
@@ -169,3 +168,18 @@ Tell the user once, in Persian, in plain words:
 ## 9. Resuming after a cutoff
 
 In a new chat: run the setup (section 5), then read the repo tree and the README. Run `grep -rn "TODO(skeleton)" .` to see exactly what is still unfinished. View an existing file before editing it, and never recreate files that already exist. Continue from the first unfinished file.
+
+## 10. What to do when you receive this file
+
+1. Reply in Persian with 3 or 4 short lines saying what you will do (set up auto-sync to GitHub, build in chunks, test for real).
+2. If not already given, ask the user for: the **repo URL**, a **fine-grained token** (explain the steps in Persian, section 4), and **what to build**. Ask all of it in one message.
+3. Run the environment checks (section 3) and the setup (section 5). Report the result in Persian, including the smoke test.
+4. Start the task with the skeleton (section 6, rule 2). Then work chunk by chunk.
+
+## 11. Final checklist before you say "done"
+
+- [ ] `check.sh` shows the watcher running, local hash equal to remote hash, no errors.
+- [ ] All `TODO(skeleton)` marker lines are removed from the project files.
+- [ ] Tests were really run, and you reported what passed and what failed.
+- [ ] The README explains what the project is and how to run it.
+- [ ] The user has been reminded (in Persian) to delete the token and that you can stop the watcher with `pkill -x watch.sh`.
