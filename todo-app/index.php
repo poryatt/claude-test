@@ -35,3 +35,25 @@ $remaining = count(array_filter($tasks, fn($t) => !$t['done']));
         <input type="text" name="title" maxlength="200" placeholder="New task..." required>
         <button type="submit">Add</button>
     </form>
+
+    <p class="count"><?= $remaining ?> of <?= count($tasks) ?> tasks remaining</p>
+    <ul class="tasks">
+    <?php foreach ($tasks as $task): ?>
+        <li class="<?= $task['done'] ? 'done' : '' ?>">
+            <form method="post">
+                <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                <input type="hidden" name="id" value="<?= e($task['id']) ?>">
+                <button name="action" value="toggle" class="check"><?= $task['done'] ? '&#10003;' : '&#9675;' ?></button>
+                <span><?= e($task['title']) ?></span>
+                <small><?= e($task['created']) ?></small>
+                <button name="action" value="delete" class="del">&times;</button>
+            </form>
+        </li>
+    <?php endforeach; ?>
+    </ul>
+    <?php if (!$tasks): ?>
+        <p class="empty">Nothing here yet. Add your first task!</p>
+    <?php endif; ?>
+</main>
+</body>
+</html>
