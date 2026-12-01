@@ -67,3 +67,56 @@ cd "$REPO_DIR" && git remote set-url origin "$REPO_URL"
 git config user.name "AI Assistant" && git config user.email "assistant@example.com"
 git checkout -B "$BRANCH"    # needed when the repo is empty
 ```
+
+**Step 3: the three scripts.** Create them in `~/gitwork/`.
+
+`save.sh` commits and pushes (the watcher calls it; the token never appears in output):
+
+```bash
+cat > ~/gitwork/save.sh <<'EOF'
+#!/bin/bash
+# Usage: save.sh "commit message"
+source "$HOME/gitwork/config.sh"
+cd "$REPO_DIR" || exit 1
+git add -A
+git commit -q -m "$1" >/dev/null 2>&1
+AUTH_URL="https://$GH_USER:$(cat "$TOKEN_FILE")@${REPO_URL#https://}"
+OUT=$(git push -q "$AUTH_URL" "$BRANCH" 2>&1); RC=$?
+echo "$OUT" | sed -E 's/(github_pat_|ghp_)[A-Za-z0-9_]+/***/g'
+if [ $RC -eq 0 ]; then echo "pushed: $1"; else echo "PUSH FAILED (rc=$RC): $1"; fi
+EOF
+```
+
+`watch.sh` is the auto-sync loop (0.2 s debounce; re-checks every 2 s so no change is missed):
+
+```bash
+cat > ~/gitwork/watch.sh <<'EOF'
+#!/bin/bash
+source "$HOME/gitwork/config.sh"
+cd "$REPO_DIR" || exit 1
+while true; do
+  if [ -n "$(git status --porcelain)" ]; then
+    sleep 0.2
+    "$HOME/gitwork/save.sh" "live: $(git status --porcelain | head -2 | awk '{print $2}' | tr '\n' ' ')" >> "$HOME/gitwork/watch.log" 2>&1
+  else
+    inotifywait -t 2 -r -q -e modify,create,delete,move --exclude '\.git/' . >/dev/null 2>&1
+    [ $? -eq 1 ] && sleep 2    # rc 1 = inotifywait itself failed; avoid a busy loop
+  fi
+done
+EOF
+```
+
+`check.sh` is a health check. Run it at the start and at the end of every task:
+
+```bash
+cat > ~/gitwork/check.sh <<'EOF'
+#!/bin/bash
+source "$HOME/gitwork/config.sh"
+cd "$REPO_DIR" || exit 1
+pgrep -x watch.sh >/dev/null && echo "watcher: running" || echo "watcher: NOT running"
+echo "local : $(git rev-parse --short HEAD)"
+echo "remote: $(git ls-remote "https://$GH_USER:$(cat "$TOKEN_FILE")@${REPO_URL#https://}" "$BRANCH" | cut -c1-7)"
+echo "uncommitted files: $(git status --porcelain | wc -l)"
+grep -i -E "fail|error|denied|rejected|fatal" "$HOME/gitwork/watch.log" 2>/dev/null | tail -3
+EOF
+```
