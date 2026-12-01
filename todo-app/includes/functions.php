@@ -21,3 +21,37 @@ function save_tasks(array $tasks): void
         LOCK_EX
     );
 }
+
+function add_task(string $title): bool
+{
+    $title = trim($title);
+    if ($title === '' || mb_strlen($title) > 200) {
+        return false;
+    }
+    $tasks = load_tasks();
+    $tasks[] = [
+        'id'      => bin2hex(random_bytes(4)),
+        'title'   => $title,
+        'done'    => false,
+        'created' => date('Y-m-d H:i'),
+    ];
+    save_tasks($tasks);
+    return true;
+}
+
+function toggle_task(string $id): void
+{
+    $tasks = load_tasks();
+    foreach ($tasks as &$task) {
+        if ($task['id'] === $id) {
+            $task['done'] = !$task['done'];
+        }
+    }
+    unset($task);
+    save_tasks($tasks);
+}
+
+function delete_task(string $id): void
+{
+    save_tasks(array_filter(load_tasks(), fn($t) => $t['id'] !== $id));
+}
