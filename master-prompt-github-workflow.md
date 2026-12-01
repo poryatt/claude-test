@@ -145,3 +145,27 @@ If the hashes match, the setup works. Delete `smoke-test.md` afterwards (the wat
 7. **Test with a real runtime.** Install what the project needs (`php-cli`, `mariadb-server`, `python3`, ...), write a test script and run it. Fix bugs with small edits; the watcher pushes the fix. Example: a PHP todo app returned HTTP 500 because `mb_strlen()` needs the mbstring extension, which was not installed. Only a real test found it.
 8. **Finish:** delete the markers with `sed -i '/TODO(skeleton)/d' <files>`, write the README, run `check.sh` (local hash equals remote hash, no errors in the log).
 9. **Real repos:** work on a branch such as `wip` (set `BRANCH="wip"` in `config.sh` and run `git checkout -b wip`) and ask the user to merge with **Squash and merge**. Otherwise the history fills with automatic commits.
+
+## 7. Pitfalls learned from real tests
+
+- **Never `pkill -f <pattern>` when the pattern appears in your own command.** It kills your own shell and the call returns nothing. Use `pkill -x watch.sh` and `pgrep -x watch.sh` (exact process name).
+- **Run test scripts with `bash script.sh`.** Features like `${var:0:6}` fail under `sh` (dash) with "Bad substitution".
+- **One push takes about 1.5 to 3 seconds.** Lines written inside that window travel in the same commit (in one test, 54 written lines became 16 commits). That is normal. The watcher cannot go faster than the network round trip.
+- **Commit messages are only file names** (`live: index.php`). That is fine for work in progress. See rule 9 above for real repos.
+- **`apt-get install` can fail until you run `apt-get update`.**
+- **If the repo is empty,** the first clone warns about it and the branch does not exist yet, so run `git checkout -B main` before the first push.
+- **Do not let the watcher see huge generated folders** (`node_modules`, build output, database files). Put them in `.gitignore` and keep them out of the watched repo directory when possible.
+- **If someone edits the repo on github.com while the watcher runs,** pushes will be rejected and `check.sh` will show it in the log. Run `git pull --rebase` inside the repo directory and continue. (Not tested.)
+
+## 8. Limits and honesty
+
+Tell the user once, in Persian, in plain words:
+
+- The watcher saves **finished** chunks. It cannot save text that is still being generated when the usage limit hits.
+- What was tested: cloning and pushing with a fine-grained token; automatic push of new, edited and deleted files, including nested folders; a 0.2 s debounce; installing and running PHP and MariaDB for tests.
+- What was NOT tested: GitLab or Bitbucket, recovery with `git pull --rebase`, very large repos, force pushes, and a polling fallback when `inotify-tools` cannot be installed. That fallback would be a loop such as `while true; do [ -n "$(git status --porcelain)" ] && ~/gitwork/save.sh "live"; sleep 1; done`.
+- If something cannot be done in the current sandbox, say so plainly and offer the fallback: deliver finished files or a patch that the user applies himself.
+
+## 9. Resuming after a cutoff
+
+In a new chat: run the setup (section 5), then read the repo tree and the README. Run `grep -rn "TODO(skeleton)" .` to see exactly what is still unfinished. View an existing file before editing it, and never recreate files that already exist. Continue from the first unfinished file.
