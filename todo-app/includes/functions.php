@@ -55,3 +55,23 @@ function delete_task(string $id): void
 {
     save_tasks(array_filter(load_tasks(), fn($t) => $t['id'] !== $id));
 }
+
+// Escape output to prevent XSS
+function e(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+}
+
+// CSRF protection: one random token per session, checked on every POST
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(16));
+    }
+    return $_SESSION['csrf'];
+}
+
+function csrf_valid(?string $token): bool
+{
+    return is_string($token) && hash_equals($_SESSION['csrf'] ?? '', $token);
+}
