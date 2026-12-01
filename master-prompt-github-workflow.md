@@ -120,3 +120,28 @@ echo "uncommitted files: $(git status --porcelain | wc -l)"
 grep -i -E "fail|error|denied|rejected|fatal" "$HOME/gitwork/watch.log" 2>/dev/null | tail -3
 EOF
 ```
+
+**Step 4: install the file-watching tool, start the watcher, smoke-test.**
+
+```bash
+chmod +x ~/gitwork/*.sh
+apt-get install -y inotify-tools >/dev/null 2>&1 || (apt-get update >/dev/null 2>&1 && apt-get install -y inotify-tools >/dev/null 2>&1)
+setsid nohup ~/gitwork/watch.sh >/dev/null 2>&1 < /dev/null &
+sleep 1; pgrep -x watch.sh && echo "watcher running"
+cd "$HOME/gitwork/repo" && echo "# smoke test" > smoke-test.md
+sleep 5; ~/gitwork/check.sh      # local and remote hashes must match
+```
+
+If the hashes match, the setup works. Delete `smoke-test.md` afterwards (the watcher syncs the deletion too).
+
+## 6. Working rules
+
+1. **Start of every task:** run `check.sh`. If the watcher is not running, start it again (Step 4). The watcher survives between tool calls inside one chat but dies when the sandbox resets.
+2. **Skeleton first.** Before writing real code, create the complete folder and file structure. Each file gets just a title line and a `TODO(skeleton)` marker line. Wait about 4 seconds so it is pushed. The repo now holds the whole plan, so a cutoff at any point still leaves a map of the work.
+3. **Fill in chunks of about 30 to 50 lines.** Each chunk is ONE command (`cat >> file <<'EOF'`). Cut chunks at a point where the file is still valid: the end of a function, a section, or a complete SQL statement. Never cut in the middle of a statement.
+4. **Never run manual `git add`, `commit` or `push`.** The watcher saves everything. (Exception: when a meaningful commit message matters, run `~/gitwork/save.sh "message"`.)
+5. **Order of work:** foundations first (config, storage, helpers), then logic, then UI and styles, then README.
+6. **Put data, generated files and secrets in `.gitignore` BEFORE creating them.** The watcher pushes everything it sees, including half-finished files.
+7. **Test with a real runtime.** Install what the project needs (`php-cli`, `mariadb-server`, `python3`, ...), write a test script and run it. Fix bugs with small edits; the watcher pushes the fix. Example: a PHP todo app returned HTTP 500 because `mb_strlen()` needs the mbstring extension, which was not installed. Only a real test found it.
+8. **Finish:** delete the markers with `sed -i '/TODO(skeleton)/d' <files>`, write the README, run `check.sh` (local hash equals remote hash, no errors in the log).
+9. **Real repos:** work on a branch such as `wip` (set `BRANCH="wip"` in `config.sh` and run `git checkout -b wip`) and ask the user to merge with **Squash and merge**. Otherwise the history fills with automatic commits.
