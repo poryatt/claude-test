@@ -1,5 +1,4 @@
 <?php
-// TODO(skeleton): storage + helpers, filled in chunk by chunk
 declare(strict_types=1);
 
 const TASKS_FILE = __DIR__ . '/../data/tasks.json';
