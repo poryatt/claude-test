@@ -1,1 +1,25 @@
 /* TODO(skeleton): styles, filled in chunk by chunk */
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: #f1f5f9;
+    font-family: system-ui, sans-serif;
+    color: #1e293b;
+}
+
+.card {
+    width: 100%;
+    max-width: 480px;
+    margin: 40px 16px;
+    padding: 24px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
+}
+
+h1 { margin: 0 0 16px; font-size: 1.5rem; }
