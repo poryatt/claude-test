@@ -18,3 +18,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_valid($_POST['csrf'] ?? null))
 $tasks = load_tasks();
 $remaining = count(array_filter($tasks, fn($t) => !$t['done']));
 ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Todo App</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="card">
+    <h1>Todo List</h1>
+    <form method="post" class="add-form">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="action" value="add">
+        <input type="text" name="title" maxlength="200" placeholder="New task..." required>
+        <button type="submit">Add</button>
+    </form>
