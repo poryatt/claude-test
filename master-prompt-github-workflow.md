@@ -44,6 +44,7 @@
 
 - **The tool shell may be dash, not bash.** `source` and `${var:0:3}` fail there, and a check can then print a false "OK". Run scripts with `bash file.sh` and write checks that cannot pass on an error.
 - **Never `pkill -f <pattern>` when the pattern appears in your own command.** It kills your own shell and the call returns nothing. Stop the watcher with `kill $(cat ~/gitwork/watch.pid)`.
+- **The watcher can die while the files stay on disk.** After an idle gap between messages the sandbox may stop background processes. Files written meanwhile are NOT saved until it runs again (this happened in a real session). So run `check.sh` first in every turn that follows a pause, and again at the end.
 - **One push takes about 2 seconds,** so lines written in that window share a commit (54 lines became 16 commits). Commit messages are just file names. Both are normal.
 - **If someone edits the repo on github.com** while the watcher runs, pushes are rejected and `check.sh` shows it. Run `git pull --rebase` inside `~/gitwork/repo`. (Not tested.)
 
