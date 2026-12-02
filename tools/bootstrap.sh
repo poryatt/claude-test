@@ -19,6 +19,7 @@ cat > watch.sh <<'EOF'
 #!/bin/bash
 source "$HOME/gitwork/config.sh"; cd "$D" || exit 1
 while true; do
+  touch "$HOME/gitwork/hb"
   if [ -n "$(git status --porcelain)" ]; then
     sleep 0.2
     "$HOME/gitwork/save.sh" "live: $(git status --porcelain | head -2 | awk '{print $2}' | tr '\n' ' ')" >> "$HOME/gitwork/watch.log" 2>&1
@@ -31,14 +32,30 @@ EOF
 
 cat > check.sh <<'EOF'
 #!/bin/bash
-# Health check. Also restarts the watcher if it is not running.
+# check.sh -q = silent guard (restarts the watcher if its heartbeat is older than 10 s). No flag = full status.
 source "$HOME/gitwork/config.sh"; cd "$D" || exit 1; W="$HOME/gitwork"
-if kill -0 "$(cat "$W/watch.pid" 2>/dev/null)" 2>/dev/null; then echo "watcher: running"
-else setsid nohup "$W/watch.sh" >/dev/null 2>&1 < /dev/null & echo $! > "$W/watch.pid"; sleep 1; echo "watcher: (re)started"; fi
+AGE=$(( $(date +%s) - $(stat -c %Y "$W/hb" 2>/dev/null || echo 0) ))
+if [ "$AGE" -lt 10 ]; then S=running
+else kill "$(cat "$W/watch.pid" 2>/dev/null)" 2>/dev/null
+  setsid nohup "$W/watch.sh" >/dev/null 2>&1 < /dev/null & echo $! > "$W/watch.pid"; sleep 1; S="(re)started"; fi
+[ "$1" = "-q" ] && { [ "$S" = running ] || echo "watcher $S"; exit 0; }
+echo "watcher: $S"
 echo "local $(git rev-parse --short HEAD 2>/dev/null) | remote $(git ls-remote "$URL" "$B" 2>/dev/null | cut -c1-7) | uncommitted $(git status --porcelain | wc -l)"
 grep -i -E "fail|rejected|denied|fatal" "$W/watch.log" 2>/dev/null | tail -2
 EOF
-chmod +x save.sh watch.sh check.sh
+
+cat > w.sh <<'EOF'
+#!/bin/bash
+# Usage: bash ~/gitwork/w.sh [-o] PATH < content   (PATH is relative to the repo; appends, or overwrites with -o)
+# Every write goes through here, so the watcher is guaranteed to be running first.
+source "$HOME/gitwork/config.sh"
+bash "$HOME/gitwork/check.sh" -q
+O=">>"; [ "$1" = "-o" ] && { O=">"; shift; }
+mkdir -p "$D/$(dirname "$1")"
+if [ "$O" = ">" ]; then cat > "$D/$1"; else cat >> "$D/$1"; fi
+EOF
+
+chmod +x save.sh watch.sh check.sh w.sh
 
 command -v inotifywait >/dev/null || { apt-get install -y inotify-tools >/dev/null 2>&1 || { apt-get update >/dev/null 2>&1; apt-get install -y inotify-tools >/dev/null 2>&1; }; }
 command -v inotifywait >/dev/null || echo "WARNING: inotify-tools missing, the watcher cannot work"
@@ -51,5 +68,5 @@ git config user.name "AI Assistant"; git config user.email "assistant@example.co
 git checkout -q -B "$B" 2>/dev/null
 
 "$W/check.sh"
-echo smoke > smoke-test.md; sleep 4; rm -f smoke-test.md; sleep 3
+echo smoke | "$W/w.sh" smoke-test.md; sleep 4; rm -f smoke-test.md; sleep 3
 echo "--- smoke test (local and remote must match):"; "$W/check.sh"
